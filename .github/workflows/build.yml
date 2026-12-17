@@ -11,8 +11,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with: {gradle-version: '7.5'}
       - run: python3 tools/fetch_books.py
-      - run: |
-          sed -i "s/plugins.*/apply plugin: 'com.android.application'/" app/build.gradle
+      
+              - run: |
+          cat > build.gradle <<'EOF'
+          buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath 'com.android.tools.build:gradle:7.4.2' }
+          }
+          allprojects {
+              repositories { google(); mavenCentral() }
+          }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          apply plugin: 'com.android.application'
+          android {
+              compileSdk 33
+              defaultConfig {
+                  applicationId 'com.haider.shialibrary'
+                  minSdk 21
+                  targetSdk 33
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          EOF
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: Makatbat-Alnoor-APK, path: app/build/outputs/apk/debug/app-debug.apk}
