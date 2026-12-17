@@ -12,7 +12,7 @@ jobs:
         with: {gradle-version: '7.5'}
       - run: python3 tools/fetch_books.py
       
-              - run: |
+      - run: |
           cat > build.gradle <<'EOF'
           buildscript {
               repositories { google(); mavenCentral() }
