@@ -3,6 +3,7 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o maktabat-alnoor-full-v3.zip
@@ -11,6 +12,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with: {gradle-version: '7.5'}
       - run: python3 tools/fetch_books.py
+
+      - name: Check size
+        run: |
+          df -h /
+          du -sh app/src/main/* || true
+          find . -type f -size +20M -not -path "./.git/*" | xargs -r ls -lh
 
       - name: Write gradle files
         run: |
@@ -34,16 +41,25 @@ jobs:
                   versionCode 1
                   versionName '1.0'
               }
+              androidResources {
+                  noCompress 'pdf', 'epub', 'txt', 'html', 'htm', 'json', 'xml', 'zip', 'db', 'docx'
+              }
           }
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
           }
           EOF
           echo "android.useAndroidX=true" >> gradle.properties
-          echo "org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" >> gradle.properties
+          echo "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=512m" >> gradle.properties
 
       - name: Build APK
         run: gradle assembleDebug --no-daemon -Dorg.gradle.workers.max=2
 
+      - name: Show where the APK is
+        run: find . -name "*.apk"
+
       - uses: actions/upload-artifact@v4
-        with: {name: Makatbat-Alnoor-APK, path: app/build/outputs/apk/debug/app-debug.apk}
+        with:
+          name: Makatbat-Alnoor-APK
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
