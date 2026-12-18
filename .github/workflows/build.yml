@@ -11,8 +11,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with: {gradle-version: '7.5'}
       - run: python3 tools/fetch_books.py
-      
-      - run: |
+
+      - name: Write gradle files
+        run: |
           cat > build.gradle <<'EOF'
           buildscript {
               repositories { google(); mavenCentral() }
@@ -37,6 +38,12 @@ jobs:
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
           }
-          EOF   run: gradle assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.workers.max=2
+          EOF
+          echo "android.useAndroidX=true" >> gradle.properties
+          echo "org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" >> gradle.properties
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon -Dorg.gradle.workers.max=2
+
       - uses: actions/upload-artifact@v4
         with: {name: Makatbat-Alnoor-APK, path: app/build/outputs/apk/debug/app-debug.apk}
